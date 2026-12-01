@@ -7,71 +7,63 @@
 <title></title>
 
 <style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+    min-height:100vh;
+    background:#050505;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    overflow:hidden;
+    font-family:Georgia,serif;
 }
 
-body {
-    min-height: 100vh;
-    background: #050505;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    overflow: hidden;
-    font-family: Georgia, serif;
-    color: white;
+.container{
+    width:100%;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    padding:25px 20px;
 }
 
-.container {
-    width: 100%;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    padding: 25px 20px;
+.frame{
+    width:min(82vw,350px);
+    height:min(112vw,440px);
+    position:relative;
+    overflow:hidden;
+    background:#050505;
 }
 
-.photo-frame {
-    width: min(78vw, 340px);
-    height: min(105vw, 420px);
-    position: relative;
-    overflow: hidden;
-    background: #080808;
-    border: 1px solid rgba(255,255,255,0.12);
-    box-shadow: 0 0 35px rgba(255,255,255,0.08);
+canvas{
+    width:100%;
+    height:100%;
+    display:block;
 }
 
-canvas {
-    width: 100%;
-    height: 100%;
-    display: block;
+.message{
+    margin-top:30px;
+    max-width:340px;
+    text-align:center;
+    font-size:clamp(19px,5vw,25px);
+    line-height:1.7;
+    color:#eee4dc;
+    opacity:0;
+    transform:translateY(15px);
+    transition:1.5s ease;
+    text-shadow:0 0 15px rgba(255,255,255,.15);
 }
 
-.message {
-    max-width: 340px;
-    margin-top: 30px;
-    text-align: center;
-    font-size: clamp(19px, 5vw, 25px);
-    line-height: 1.65;
-    letter-spacing: 0.4px;
-    color: #eee4dc;
-    opacity: 0;
-    transform: translateY(18px);
-    transition: all 1.5s ease;
-    text-shadow: 0 0 15px rgba(255,255,255,0.15);
+.message.show{
+    opacity:1;
+    transform:translateY(0);
 }
 
-.message.show {
-    opacity: 1;
-    transform: translateY(0);
-}
-
-.message span {
-    color: #d9b99b;
-    font-style: italic;
+.message span{
+    color:#d9b99b;
+    font-style:italic;
 }
 </style>
 </head>
@@ -79,9 +71,8 @@ canvas {
 <body>
 
 <div class="container">
-
-    <div class="photo-frame">
-        <canvas id="photo"></canvas>
+    <div class="frame">
+        <canvas id="art"></canvas>
     </div>
 
     <div class="message" id="message">
@@ -90,150 +81,133 @@ canvas {
         toh please ab toh maan jao...<br>
         kar lo baat.
     </div>
-
 </div>
 
 <script>
-const img = new Image();
-img.src = "photo.jpg";
+const img=new Image();
+img.src="photo.jpg";
 
-const canvas = document.getElementById("photo");
-const ctx = canvas.getContext("2d");
-const message = document.getElementById("message");
+const canvas=document.getElementById("art");
+const ctx=canvas.getContext("2d");
+const message=document.getElementById("message");
 
-img.onload = function () {
+const W=600,H=800;
+const CELL=5;
 
-    const W = 600;
-    const H = 800;
+img.onload=()=>{
 
-    canvas.width = W;
-    canvas.height = H;
+    canvas.width=W;
+    canvas.height=H;
 
-    // Rotate image -90 degrees
-    const source = document.createElement("canvas");
-    source.width = H;
-    source.height = W;
+    // Rotate image by -90 degrees
+    const rotated=document.createElement("canvas");
+    rotated.width=img.naturalHeight;
+    rotated.height=img.naturalWidth;
 
-    const sctx = source.getContext("2d");
+    const rctx=rotated.getContext("2d");
+    rctx.translate(0,rotated.height);
+    rctx.rotate(-Math.PI/2);
+    rctx.drawImage(img,0,0);
 
-    sctx.translate(0, W);
-    sctx.rotate(-Math.PI / 2);
+    // Fit image
+    const source=document.createElement("canvas");
+    source.width=W;
+    source.height=H;
 
-    sctx.drawImage(img, 0, 0, W, H);
+    const sctx=source.getContext("2d");
+    const scale=Math.max(W/rotated.width,H/rotated.height);
+    const dw=rotated.width*scale;
+    const dh=rotated.height*scale;
 
-    // Fit rotated image inside the canvas
-    const finalImage = document.createElement("canvas");
-    finalImage.width = W;
-    finalImage.height = H;
-
-    const fctx = finalImage.getContext("2d");
-
-    const scale = Math.max(W / source.width, H / source.height);
-    const dw = source.width * scale;
-    const dh = source.height * scale;
-
-    fctx.drawImage(
-        source,
-        (W - dw) / 2,
-        (H - dh) / 2,
-        dw,
-        dh
+    sctx.drawImage(
+        rotated,
+        (W-dw)/2,
+        (H-dh)/2,
+        dw,dh
     );
 
-    const grid = 25;
-    const cols = Math.ceil(W / grid);
-    const rows = Math.ceil(H / grid);
+    // Create pixel data
+    const pixelData=sctx.getImageData(0,0,W,H).data;
+    const blocks=[];
 
-    let pixels = [];
+    for(let y=0;y<H;y+=CELL){
+        for(let x=0;x<W;x+=CELL){
 
-    for (let y = 0; y < rows; y++) {
-        for (let x = 0; x < cols; x++) {
+            const i=(y*W+x)*4;
 
-            pixels.push({
-                x: x * grid,
-                y: y * grid,
-                delay: Math.random() * 1700,
-                startX: (Math.random() - 0.5) * W * 1.5,
-                startY: (Math.random() - 0.5) * H * 1.5,
-                rotation: (Math.random() - 0.5) * 2
+            const color=
+                `rgb(${pixelData[i]},${pixelData[i+1]},${pixelData[i+2]})`;
+
+            blocks.push({
+                x,y,color,
+                delay:Math.random()*1800,
+                fromX:(Math.random()-.5)*W*1.4,
+                fromY:(Math.random()-.5)*H*1.4,
+                size:Math.random()*2+.5
             });
-
         }
     }
 
-    // Random order
-    pixels.sort(() => Math.random() - 0.5);
+    let start=null;
+    const duration=2100;
 
-    const duration = 2400;
-    let startTime = null;
-
-    function ease(t) {
-        return 1 - Math.pow(1 - t, 3);
+    function ease(t){
+        return 1-Math.pow(1-t,3);
     }
 
-    function animate(time) {
+    function draw(time){
 
-        if (!startTime) startTime = time;
+        if(!start)start=time;
+        const elapsed=time-start;
 
-        const elapsed = time - startTime;
+        ctx.fillStyle="#050505";
+        ctx.fillRect(0,0,W,H);
 
-        ctx.fillStyle = "#050505";
-        ctx.fillRect(0, 0, W, H);
+        let finished=0;
 
-        let completed = 0;
+        blocks.forEach(p=>{
 
-        pixels.forEach(p => {
+            let t=(elapsed-p.delay)/duration;
+            t=Math.max(0,Math.min(1,t));
 
-            let progress = (elapsed - p.delay) / duration;
-            progress = Math.max(0, Math.min(1, progress));
+            const e=ease(t);
 
-            const eased = ease(progress);
+            const x=p.x+p.fromX*(1-e);
+            const y=p.y+p.fromY*(1-e);
 
-            const sx = p.startX * (1 - eased);
-            const sy = p.startY * (1 - eased);
+            const size=CELL*e*p.size;
 
-            const size = grid * (0.25 + 0.75 * eased);
+            if(t>=1)finished++;
 
-            ctx.save();
+            // Pixel squares assembling into portrait
+            ctx.globalAlpha=Math.min(1,e*1.4);
+            ctx.fillStyle=p.color;
 
-            ctx.globalAlpha = eased;
-
-            ctx.drawImage(
-                finalImage,
-                p.x,
-                p.y,
-                grid,
-                grid,
-                p.x + sx + (grid - size) / 2,
-                p.y + sy + (grid - size) / 2,
+            ctx.fillRect(
+                x+(CELL-size)/2,
+                y+(CELL-size)/2,
                 size,
                 size
             );
 
-            ctx.restore();
-
-            if (progress >= 1) completed++;
-
         });
 
-        if (completed < pixels.length) {
-            requestAnimationFrame(animate);
-        } else {
-            ctx.drawImage(finalImage, 0, 0, W, H);
+        ctx.globalAlpha=1;
 
-            setTimeout(() => {
+        if(finished<blocks.length){
+            requestAnimationFrame(draw);
+        }else{
+            setTimeout(()=>{
                 message.classList.add("show");
-            }, 650);
+            },700);
         }
     }
 
-    setTimeout(() => {
-        requestAnimationFrame(animate);
-    }, 400);
+    setTimeout(()=>requestAnimationFrame(draw),500);
 };
 
-img.onerror = function () {
-    message.textContent = "Photo not found. Please check photo.jpg";
+img.onerror=()=>{
+    message.textContent="Photo not found. Check photo.jpg";
     message.classList.add("show");
 };
 </script>
