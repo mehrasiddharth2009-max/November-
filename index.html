@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,7 +19,7 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
-    overflow-x: hidden;
+    overflow: hidden;
     font-family: Georgia, serif;
     color: white;
 }
@@ -30,7 +31,7 @@ body {
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    padding: 35px 20px;
+    padding: 25px 20px;
 }
 
 .photo-frame {
@@ -38,11 +39,9 @@ body {
     height: min(105vw, 420px);
     position: relative;
     overflow: hidden;
-    background: #111;
+    background: #080808;
     border: 1px solid rgba(255,255,255,0.12);
     box-shadow: 0 0 35px rgba(255,255,255,0.08);
-    opacity: 0;
-    animation: appear 1s ease forwards;
 }
 
 canvas {
@@ -53,7 +52,7 @@ canvas {
 
 .message {
     max-width: 340px;
-    margin-top: 32px;
+    margin-top: 30px;
     text-align: center;
     font-size: clamp(19px, 5vw, 25px);
     line-height: 1.65;
@@ -74,10 +73,6 @@ canvas {
     color: #d9b99b;
     font-style: italic;
 }
-
-@keyframes appear {
-    to { opacity: 1; }
-}
 </style>
 </head>
 
@@ -93,7 +88,7 @@ canvas {
         I'm sorry...<br>
         <span>agar galti hui hai,</span><br>
         toh please ab toh maan jao...<br>
-        kar lo baat. 
+        kar lo baat.
     </div>
 
 </div>
@@ -104,94 +99,144 @@ img.src = "photo.jpg";
 
 const canvas = document.getElementById("photo");
 const ctx = canvas.getContext("2d");
-
 const message = document.getElementById("message");
 
 img.onload = function () {
 
-    // -90 degree rotation
-    canvas.width = img.naturalHeight;
-    canvas.height = img.naturalWidth;
+    const W = 600;
+    const H = 800;
 
-    const offCanvas = document.createElement("canvas");
-    const offCtx = offCanvas.getContext("2d");
+    canvas.width = W;
+    canvas.height = H;
 
-    offCanvas.width = canvas.width;
-    offCanvas.height = canvas.height;
+    // Rotate image -90 degrees
+    const source = document.createElement("canvas");
+    source.width = H;
+    source.height = W;
 
-    offCtx.translate(0, canvas.height);
-    offCtx.rotate(-Math.PI / 2);
+    const sctx = source.getContext("2d");
 
-    offCtx.drawImage(
-        img,
-        0,
-        0,
-        canvas.height,
-        canvas.width
+    sctx.translate(0, W);
+    sctx.rotate(-Math.PI / 2);
+
+    sctx.drawImage(img, 0, 0, W, H);
+
+    // Fit rotated image inside the canvas
+    const finalImage = document.createElement("canvas");
+    finalImage.width = W;
+    finalImage.height = H;
+
+    const fctx = finalImage.getContext("2d");
+
+    const scale = Math.max(W / source.width, H / source.height);
+    const dw = source.width * scale;
+    const dh = source.height * scale;
+
+    fctx.drawImage(
+        source,
+        (W - dw) / 2,
+        (H - dh) / 2,
+        dw,
+        dh
     );
 
-    let pixelSize = 45;
+    const grid = 25;
+    const cols = Math.ceil(W / grid);
+    const rows = Math.ceil(H / grid);
 
-    function pixelReveal() {
+    let pixels = [];
 
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
 
-        const smallWidth = Math.max(
-            1,
-            Math.ceil(canvas.width / pixelSize)
-        );
+            pixels.push({
+                x: x * grid,
+                y: y * grid,
+                delay: Math.random() * 1700,
+                startX: (Math.random() - 0.5) * W * 1.5,
+                startY: (Math.random() - 0.5) * H * 1.5,
+                rotation: (Math.random() - 0.5) * 2
+            });
 
-        const smallHeight = Math.max(
-            1,
-            Math.ceil(canvas.height / pixelSize)
-        );
-
-        const temp = document.createElement("canvas");
-        temp.width = smallWidth;
-        temp.height = smallHeight;
-
-        const tempCtx = temp.getContext("2d");
-        tempCtx.imageSmoothingEnabled = true;
-
-        tempCtx.drawImage(
-            offCanvas,
-            0,
-            0,
-            smallWidth,
-            smallHeight
-        );
-
-        ctx.imageSmoothingEnabled = false;
-
-        ctx.drawImage(
-            temp,
-            0,
-            0,
-            canvas.width,
-            canvas.height
-        );
-
-        if (pixelSize > 1) {
-            pixelSize *= 0.88;
-            requestAnimationFrame(pixelReveal);
-        } else {
-            ctx.imageSmoothingEnabled = true;
-            ctx.drawImage(offCanvas, 0, 0);
-            setTimeout(() => {
-                message.classList.add("show");
-            }, 700);
         }
     }
 
-    setTimeout(pixelReveal, 500);
+    // Random order
+    pixels.sort(() => Math.random() - 0.5);
+
+    const duration = 2400;
+    let startTime = null;
+
+    function ease(t) {
+        return 1 - Math.pow(1 - t, 3);
+    }
+
+    function animate(time) {
+
+        if (!startTime) startTime = time;
+
+        const elapsed = time - startTime;
+
+        ctx.fillStyle = "#050505";
+        ctx.fillRect(0, 0, W, H);
+
+        let completed = 0;
+
+        pixels.forEach(p => {
+
+            let progress = (elapsed - p.delay) / duration;
+            progress = Math.max(0, Math.min(1, progress));
+
+            const eased = ease(progress);
+
+            const sx = p.startX * (1 - eased);
+            const sy = p.startY * (1 - eased);
+
+            const size = grid * (0.25 + 0.75 * eased);
+
+            ctx.save();
+
+            ctx.globalAlpha = eased;
+
+            ctx.drawImage(
+                finalImage,
+                p.x,
+                p.y,
+                grid,
+                grid,
+                p.x + sx + (grid - size) / 2,
+                p.y + sy + (grid - size) / 2,
+                size,
+                size
+            );
+
+            ctx.restore();
+
+            if (progress >= 1) completed++;
+
+        });
+
+        if (completed < pixels.length) {
+            requestAnimationFrame(animate);
+        } else {
+            ctx.drawImage(finalImage, 0, 0, W, H);
+
+            setTimeout(() => {
+                message.classList.add("show");
+            }, 650);
+        }
+    }
+
+    setTimeout(() => {
+        requestAnimationFrame(animate);
+    }, 400);
 };
 
 img.onerror = function () {
-    message.textContent = "Please add photo.jpg in the same folder.";
+    message.textContent = "Photo not found. Please check photo.jpg";
     message.classList.add("show");
 };
 </script>
 
 </body>
 </html>
-
