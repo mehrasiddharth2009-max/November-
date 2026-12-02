@@ -654,42 +654,12 @@
   
 function load(src, newSettings) {
   const img = new Image();
-
   img.onload = () => {
-    // Rotate the photo 90 degrees
-    const rotatedCanvas = document.createElement("canvas");
-
-    rotatedCanvas.width = img.naturalHeight;
-    rotatedCanvas.height = img.naturalWidth;
-
-    const rctx = rotatedCanvas.getContext("2d");
-
-    rctx.translate(0, rotatedCanvas.height);
-    rctx.rotate(-Math.PI / 2);
-
-    rctx.drawImage(img, 0, 0);
-
-    // Convert rotated canvas back into an image
-    const rotatedImage = new Image();
-
-    rotatedImage.onload = () => {
-      image = rotatedImage;
-
-      if (newSettings) {
-        settings = newSettings;
-      }
-
-      startTime = performance.now();
-      build();
-    };
-
-    rotatedImage.src = rotatedCanvas.toDataURL("image/png");
+    image = img;
+    if (newSettings) settings = newSettings;
+    startTime = performance.now();
+    build();
   };
-
-  img.onerror = () => {
-    showToast("Photo could not be loaded. Check photo.jpg and its file path.");
-  };
-
   img.src = src;
 }
 
