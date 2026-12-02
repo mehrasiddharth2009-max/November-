@@ -1,1 +1,16 @@
+@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
 
+#sorry-text {
+  position: fixed;
+  bottom: 35px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  text-align: center;
+  font-family: 'Great Vibes', cursive;
+  font-size: clamp(28px, 5vw, 42px);
+  color: #ffffff;
+  text-shadow: 0 0 10px rgba(255,255,255,0.5);
+  z-index: 10;
+  pointer-events: none;
+}
