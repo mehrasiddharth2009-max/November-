@@ -14,7 +14,7 @@
   const SCRAMBLE = "!<>-_\\/[]{}=+*^?#%@$&01";
   const FONT = "'Courier New', ui-monospace, Menlo, monospace";
   const CHAR_ASPECT = 0.6;
-  const CHAR_SIZE = 8;
+  const CHAR_SIZE = 9.5;
   const REVEAL_SECONDS = 3.4;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -94,7 +94,7 @@
       ? stage.h * (imgAspect > 1 ? 1.0 : 1.1)
       : Math.min(stage.h * 0.9, (stage.w * 0.96) / imgAspect);
 
-    rows = clamp(Math.round(portraitH / CHAR_SIZE), 40, 190);
+    rows = clamp(Math.round(portraitH / CHAR_SIZE), 40, 150);
     cols = Math.round((rows * imgAspect) / CHAR_ASPECT);
 
     cellH = portraitH / rows;
