@@ -656,7 +656,7 @@ function load(src, newSettings) {
   const img = new Image();
 
   img.onload = () => {
-    // Rotate the photo -90 degrees
+    // Rotate the photo 90 degrees
     const rotatedCanvas = document.createElement("canvas");
 
     rotatedCanvas.width = img.naturalHeight;
