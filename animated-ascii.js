@@ -68,7 +68,7 @@
     const imgAspect = image.width / image.height;
     const portraitH = W >= H ? stage.h * (imgAspect > 1 ? 1.0 : 1.1) : Math.min(stage.h * 0.9, (stage.w * 0.96) / imgAspect);
 
-    rows = clamp(Math.round(portraitH / CHAR_SIZE), 40, 160);
+    rows = clamp(Math.round(portraitH / CHAR_SIZE), 40, 190);
     cols = Math.round((rows * imgAspect) / CHAR_ASPECT);
     cellH = portraitH / rows;
     cellW = cellH * CHAR_ASPECT;
@@ -155,7 +155,7 @@
         const base = lumAt(c, r);
         const detail = base - localMean(c, r);
         const inHand = hand && pointInPoly(c / cols, r / rows, hand);
-        const lum = clamp(base + detail * 1.6, 0, 1);
+        const lum = clamp(base + detail * 2.0, 0, 1);
 
         const cell = { c, r, R, G, B, lum };
         const fd = Math.hypot((c - fcx) / (face.w * cols), (r - fcy) / (face.h * rows));
