@@ -14,7 +14,7 @@
   const SCRAMBLE = "!<>-_\\/[]{}=+*^?#%@$&01";
   const FONT = "'Courier New', ui-monospace, Menlo, monospace";
   const CHAR_ASPECT = 0.6;
-  const CHAR_SIZE = 7;
+  const CHAR_SIZE = 8;
   const REVEAL_SECONDS = 3.4;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -256,11 +256,13 @@
         const inHand = hand && pointInPoly(c / cols, r / rows, hand);
 
         // Brighter pixel luminance.
-        const lum = clamp(
-          base * 1.25 + 0.12 + detail * 2.0,
-          0,
-          1
-        );
+        const faceDetail = Math.hypot(
+  (c - fcx) / (face.w * cols),
+  (r - fcy) / (face.h * rows)
+);
+
+const detailBoost = faceDetail < 1.15 ? 3.0 : 1.5;
+const lum = clamp(base + detail * detailBoost, 0, 1);
 
         const cell = { c, r, R, G, B, lum };
 
